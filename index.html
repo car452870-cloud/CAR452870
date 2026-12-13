@@ -10,24 +10,6 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#1f2933">
 <script src="config.js"></script>
-<script>
-window.google = { script: { get run() {
-  var ok = function () {}, ko = function () {};
-  var proxy = new Proxy({}, { get: function (_, nome) {
-    if (nome === 'withSuccessHandler') return function (f) { ok = f; return proxy; };
-    if (nome === 'withFailureHandler') return function (f) { ko = f; return proxy; };
-    return function () {
-      var args = Array.prototype.slice.call(arguments), s = ok, k = ko;
-      fetch(window.API_URL, { method: 'POST', body: JSON.stringify({ fn: nome, args: args }) })
-        .then(function (r) { return r.json(); })
-        .then(function (j) { if (j && j.ok) s(j.r); else k(new Error('servidor')); })
-        .catch(function (e) { k(e); });
-    };
-  } });
-  return proxy;
-} } };
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
-</script>
 
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -215,6 +197,11 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
         <tbody id="ledger"></tbody>
       </table>
     </section>
+    <section id="admAcoes" class="hidden">
+      <h2 data-i18n="ad_titulo">Administração</h2>
+      <div id="admPend"></div>
+      <div id="admBanco"></div>
+    </section>
     <section id="segAdmin" class="hidden">
       <h2 data-i18n="seg_admin">Seguros (só admin)</h2>
       <table class="hist" id="segAdminTab"></table>
@@ -282,6 +269,7 @@ var T = {
     seg_a_enviar:'A enviar…', seg_ok:'Recebido. Obrigado!',
     seg_e_ficheiro:'Escolhe o documento.', seg_e_data:'Indica a data de fim do seguro (tem de ser futura).',
     seg_e_tamanho:'O ficheiro é demasiado grande (máx. 8 MB).', seg_e_tipo:'Só PDF, JPG ou PNG.', seg_e_geral:'Não foi possível enviar. Tenta de novo.',
+    ad_titulo:'Administração', ad_pend:'Por classificar', ad_nada:'Nada por classificar.', ad_escolher:'Escolher categoria…', ad_guardar:'Guardar', ad_erro:'Não foi possível guardar.', ad_banco:'Ligação ao banco', ad_renovar:'Renovar ligação ao banco', ad_p1:'1. Abre este link, entra no Santander e autoriza.', ad_p2:'2. Chegas a uma página do webhook.site. Copia o endereço completo do browser (tem “code=”) ou só o código, e cola abaixo.', ad_p3:'3. Clica em Concluir.', ad_abrir:'Abrir o link do banco', ad_concluir:'Concluir', ad_cola:'Endereço ou código', ad_ok:'Renovado! Válido até {d}.', ad_ok_teste:'Atenção: renovado, mas o teste de leitura falhou. Avisa-me.', ad_falhou:'Não foi possível: {e}',
     pv_titulo:'Orçamento e previsão', pv_nota:'Estimativa a partir dos últimos 12 meses (despesas correntes com subida de {g}). Não inclui avarias nem aumentos imprevistos.', pv_saldo:'Saldo atual', pv_desp:'Despesas correntes previstas (12 meses)', pv_quotas:'Quotas previstas (12 meses)', pv_liq:'Quotas − despesas, por mês', pv_cob:'Cobertura da caixa', pv_cob_s:'meses de despesas correntes', pv_3m:'Caixa para 3 meses sem quotas', pv_3m_ok:'Sim: precisa de {a}, tem {b}.', pv_3m_ko:'Não: precisa de {a}, tem {b} (faltam {c}).', pv_res:'Fundo de reserva legal (10% das quotas)', pv_res_s:'{a} por ano a reservar', pv_cat:'Despesas previstas por categoria', pv_ult:'Últimos 12 meses', pv_prev:'Previsto', pv_obras:'Obras previstas', pv_sem_obras:'Sem obras previstas.', pv_antes:'Caixa prevista antes: {a}', pv_depois:'Depois da obra: {a}', pv_extra:'Para manter 3 meses de reserva: +{a} por fração e por mês até lá', pv_ok:'Caixa suficiente, mantendo 3 meses de reserva.', pv_add:'Adicionar obra', pv_desc:'Descrição', pv_valor:'Valor (€)', pv_ano:'Ano', pv_mes:'Mês', pv_guardar:'Guardar', pv_apagar:'apagar', pv_erro:'Não foi possível guardar. Confirma os dados.',
     analise:'Análise', an_titulo:'Quotas vs despesas', an_ult10:'Últimos 10 anos', an_todos:'Todos', an_incluir:'Incluir obras e diversos',
     an_quotas:'Quotas (total anual)', an_corr:'Despesas correntes', an_obras:'Obras e diversos', an_caixa:'Saldo em caixa no fim do ano', an_margem:'Margem (quotas − despesas correntes)',
@@ -326,6 +314,7 @@ var T = {
     seg_a_enviar:'Uploading…', seg_ok:'Received. Thank you!',
     seg_e_ficheiro:'Choose the document.', seg_e_data:'Enter the policy end date (it must be in the future).',
     seg_e_tamanho:'The file is too large (max. 8 MB).', seg_e_tipo:'PDF, JPG or PNG only.', seg_e_geral:'Could not upload. Please try again.',
+    ad_titulo:'Administration', ad_pend:'To classify', ad_nada:'Nothing to classify.', ad_escolher:'Choose category…', ad_guardar:'Save', ad_erro:'Could not save.', ad_banco:'Bank connection', ad_renovar:'Renew bank connection', ad_p1:'1. Open this link, sign in to Santander and authorise.', ad_p2:'2. You land on a webhook.site page. Copy the full browser address (contains “code=”) or just the code, and paste it below.', ad_p3:'3. Click Finish.', ad_abrir:'Open the bank link', ad_concluir:'Finish', ad_cola:'Address or code', ad_ok:'Renewed! Valid until {d}.', ad_ok_teste:'Warning: renewed, but the read test failed.', ad_falhou:'Failed: {e}',
     pv_titulo:'Budget and forecast', pv_nota:'Estimate based on the last 12 months (running costs rising by {g}). Does not include breakdowns or unexpected increases.', pv_saldo:'Current balance', pv_desp:'Forecast running costs (12 months)', pv_quotas:'Expected fees (12 months)', pv_liq:'Fees − costs, per month', pv_cob:'Cash cover', pv_cob_s:'months of running costs', pv_3m:'Cash for 3 months with no fees', pv_3m_ok:'Yes: needs {a}, has {b}.', pv_3m_ko:'No: needs {a}, has {b} (short by {c}).', pv_res:'Legal reserve fund (10% of fees)', pv_res_s:'{a} per year to set aside', pv_cat:'Forecast costs by category', pv_ult:'Last 12 months', pv_prev:'Forecast', pv_obras:'Planned works', pv_sem_obras:'No works planned.', pv_antes:'Forecast cash before: {a}', pv_depois:'After the works: {a}', pv_extra:'To keep a 3-month reserve: +{a} per unit per month until then', pv_ok:'Enough cash, keeping a 3-month reserve.', pv_add:'Add works', pv_desc:'Description', pv_valor:'Amount (€)', pv_ano:'Year', pv_mes:'Month', pv_guardar:'Save', pv_apagar:'delete', pv_erro:'Could not save. Check the data.',
     analise:'Analysis', an_titulo:'Fees vs expenses', an_ult10:'Last 10 years', an_todos:'All', an_incluir:'Include works & other',
     an_quotas:'Fees (annual total)', an_corr:'Running expenses', an_obras:'Works & other', an_caixa:'Cash balance at year end', an_margem:'Margin (fees − running expenses)',
@@ -527,6 +516,7 @@ function desenhar() {
     lg.appendChild(tr);
   });
 
+  if (dados.admin) { $('admAcoes').classList.remove('hidden'); carregarAdm(); } else $('admAcoes').classList.add('hidden');
   var sa = $('segAdmin');
   if (dados.segurosAdmin) {
     sa.classList.remove('hidden');
@@ -752,6 +742,69 @@ function carregarAnalise() {
     .withFailureHandler(function () { $('anConteudo').textContent = t('erro_ano'); })
     .obterAnalise(ler('condo_token'));
   carregarPrevisao();
+}
+var admAberto = false;
+function carregarAdm() {
+  google.script.run
+    .withSuccessHandler(function (r) { if (r && !r.erro) desenharAdm(r); })
+    .withFailureHandler(function () {})
+    .obterPendentes(ler('condo_token'));
+}
+function desenharAdm(r) {
+  var box = $('admPend'); box.innerHTML = '';
+  var h = document.createElement('h2'); h.style.fontSize = '17px'; h.textContent = t('ad_pend'); box.appendChild(h);
+  if (!r.pendentes.length) { var n = document.createElement('div'); n.className = 'nota'; n.textContent = t('ad_nada'); box.appendChild(n); }
+  r.pendentes.forEach(function (p) {
+    var d = document.createElement('div'); d.className = 'nota';
+    var l1 = document.createElement('div'); l1.textContent = p.data + ' · ' + (p.valor >= 0 ? '+ ' : '− ') + eur(Math.abs(p.valor)); l1.style.fontWeight = '600'; d.appendChild(l1);
+    var l2 = document.createElement('div'); l2.textContent = p.desc; d.appendChild(l2);
+    var sel = document.createElement('select'); sel.style.marginTop = '6px'; sel.style.maxWidth = '100%';
+    var o0 = document.createElement('option'); o0.value = ''; o0.textContent = t('ad_escolher'); sel.appendChild(o0);
+    (p.valor < 0 ? r.debito : r.credito.map(function (x) { return x.cat; })).forEach(function (c) { var o = document.createElement('option'); o.value = c; o.textContent = tCat(c); sel.appendChild(o); });
+    var b = document.createElement('button'); b.className = 'fat'; b.style.marginLeft = '8px'; b.textContent = t('ad_guardar');
+    b.onclick = function () {
+      if (!sel.value) return; b.disabled = true;
+      google.script.run
+        .withSuccessHandler(function (x) { if (x && x.ok) carregarAdm(); else { b.disabled = false; alert(t('ad_erro')); } })
+        .withFailureHandler(function () { b.disabled = false; alert(t('ad_erro')); })
+        .classificarMovimento(ler('condo_token'), p.linha, sel.value);
+    };
+    d.appendChild(sel); d.appendChild(b); box.appendChild(d);
+  });
+  var bb = $('admBanco'); if (bb.childNodes.length) return;
+  var h2 = document.createElement('h2'); h2.style.fontSize = '17px'; h2.style.marginTop = '24px'; h2.textContent = t('ad_banco'); bb.appendChild(h2);
+  var btn = document.createElement('button'); btn.className = 'fat'; btn.style.marginLeft = '0'; btn.textContent = t('ad_renovar'); bb.appendChild(btn);
+  var passos = document.createElement('div'); bb.appendChild(passos);
+  btn.onclick = function () {
+    btn.disabled = true;
+    google.script.run
+      .withSuccessHandler(function (x) {
+        btn.disabled = false;
+        if (!x || !x.ok) { passos.textContent = t('ad_falhou', { e: (x && x.erro) || '' }); return; }
+        passos.innerHTML = '';
+        function linha(txt) { var p = document.createElement('div'); p.className = 'nota'; p.textContent = txt; passos.appendChild(p); return p; }
+        var p1 = linha(t('ad_p1'));
+        var a = document.createElement('a'); a.href = x.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = t('ad_abrir'); a.style.display = 'block'; a.style.marginTop = '6px'; p1.appendChild(a);
+        linha(t('ad_p2'));
+        var inp = document.createElement('input'); inp.placeholder = t('ad_cola'); inp.style.width = '100%'; inp.style.marginBottom = '8px'; passos.appendChild(inp);
+        linha(t('ad_p3'));
+        var fin = document.createElement('button'); fin.className = 'fat'; fin.style.marginLeft = '0'; fin.textContent = t('ad_concluir'); passos.appendChild(fin);
+        var res = document.createElement('div'); res.className = 'msg'; passos.appendChild(res);
+        fin.onclick = function () {
+          if (!inp.value.trim()) return; fin.disabled = true;
+          google.script.run
+            .withSuccessHandler(function (y) {
+              fin.disabled = false;
+              if (y && y.ok) { res.className = 'msg ok'; res.textContent = y.teste ? t('ad_ok', { d: y.fimTxt }) : t('ad_ok_teste'); }
+              else { res.className = 'msg'; res.textContent = t('ad_falhou', { e: (y && y.erro) || '' }); }
+            })
+            .withFailureHandler(function () { fin.disabled = false; res.className = 'msg'; res.textContent = t('ad_falhou', { e: '' }); })
+            .concluirRenovacaoBanco(ler('condo_token'), inp.value);
+        };
+      })
+      .withFailureHandler(function () { btn.disabled = false; passos.textContent = t('ad_falhou', { e: '' }); })
+      .iniciarRenovacaoBanco(ler('condo_token'));
+  };
 }
 var previsao = null;
 function carregarPrevisao() {
